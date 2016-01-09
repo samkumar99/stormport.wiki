@@ -13,23 +13,26 @@ An active socket is one that can be used to initiate a TCP connection (i.e., an 
 
 0xc02: bind(fd, port)
 ---------------------
-Binds the TCP socket corresponding to FD (either active or passive) to the specified PORT, which is in host-byte order. If PORT is 0, then it "unbinds" the socket from any port. Returns 0 on success, EBADF if FD does not correspond to an open TCP socket, or EADDRINUSE if another TCP socket is bound to the same port already. It is legal to rebind a TCP socket that is connected or listening, but is not recommended.
+Binds the TCP socket corresponding to FD (either active or passive) to the specified PORT, which is in host-byte order. If PORT is 0, then it "unbinds" the socket from any port. It is legal to rebind a TCP socket that is connected or listening, but is not recommended. Returns:
+* 0, on success
+* EBADF, if FD does not correspond to an open TCP socket
+* EADDRINUSE, if another TCP socket is already bound to the specified port
 
 0xc03: connect(fd, faddr, fport)
 --------------------------------
 Initiates a TCP connection to the specified Foreign ADDRess and Foreign PORT. Returns:
-0, on success
-EBADF, if FD does not correspond to an active TCP socket
-EISCONN, if there is already an open TCP session on the TCP socket corresponding to FD
-EAFNOSUPPORT, if the specified foreign address cannot be connected (for example, if it is a multicast address)
-EINVAL, if the specified foreign address is an IPv4-mapped IPv6 address
+* 0, on success
+* EBADF, if FD does not correspond to an active TCP socket
+* EISCONN, if there is already an open TCP session on the TCP socket corresponding to FD
+* EAFNOSUPPORT, if the specified foreign address cannot be connected (for example, if it is a multicast address)
+* EINVAL, if the specified foreign address is an IPv4-mapped IPv6 address
 
 0xc04: listenaccept(fd)
 -----------------------
 Causes the passive TCP socket corresponding to FD to start listening for an incoming TCP connection on the port to which it is bound. Pre-allocates an active socket to use for the connection itself. This means that, if there are no more free active sockets to accept connections into, you cannot listen on a passive socket. Once a connection is accepted into the specified active socket, the passive socket stops listening for additional connections (to avoid having to queue incoming connection attempts). Returns:
-0, on success
-EBADF, if FD does not correspond to a passive TCP socket
-ENFILE, if an active socket could not be allocated
+* 0, on success
+* EBADF, if FD does not correspond to a passive TCP socket
+* ENFILE, if an active socket could not be allocated
 
 0xc05: send(fd, data, status)
 -----------------------------
