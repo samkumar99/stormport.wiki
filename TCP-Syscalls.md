@@ -36,14 +36,42 @@ Causes the passive TCP socket corresponding to FD to start listening for an inco
 
 0xc05: send(fd, data, status)
 -----------------------------
+Sends data on the active TCP socket corresponding to FD. DATA is a pointer to a struct lbufent. You can see the definition of struct lbufent in <bsdtcp/lbuf.h>. The "extraspace" field specifies the number of extra bytes in the buffer pointed to by the ip_iovec (i.e., the number of allocated bytes beyond the length of the data). If this is not zero, then the TCP stac may coalesce the data in the subsequent call to send() within that extra space. However, the TCP stack may also just hold a reference to the data. *So in general, the struct that DATA points to cannot be immediately reclaimed after a call to send()!*
+STATUS is a pointer to an integer. After a call to send(), a 0, 1, or a 2 will be stored into \*STATUS, as an indicator of what happened. 0 means that the send was not successful for some reason; the reason is specified in the return value. 1 means that the TCP stack holds a reference to the DATA, and so it cannot be reclaimed immediately. 2 means that the TCP has coalesced the data into a previous struct lbufent, meaning that the DATA can be immediately reclaimed by the application.
+The syscall returns:
+* 0, on success
+* EBADF, if FD does not correspond to an active TCP socket
+* ENOTCONN, if a connection has not yet been established on the TCP socket
+* ESHUTDOWN, if the shutdown syscall has been invoked on this socket with SHUT_WR or SHUT_RDWR
+* ECONNRESET, if the TCP socket is closed or in time-wait
+
 0xc06: receive(fd, buffer, length, numbytes)
 --------------------------------------------
+Receives data from the active TCP socket corresponding to FD into the specified BUFFER of length LENGTH. If there are at least LENGTH pending bytes that have been received, then LENGTH bytes are written to the buffer; otherwise, all pending bytes are written to the buffer. NUMBYTES is a pointer to size_t, and \*NUMBYTES is set to the number of bytes written to the buffer. Returns:
+* 0, on success
+* EBADF, if FD does not correspond to an active TCP socket
+* ECONNRESET, if the TCP socket is closed or in time-wait
+
 0xc07: shutdown(fd, how)
 ------------------------
+If HOW is SHUT_RD, then this syscall tells the TCP stack that it need not buffer any more data received from the connection peer. If HOW is SHUT_WR, then this tells the TCP stack that the application is done sending data to the connection peer, and that a FIN can be sent to the connection peer to leave the connection in a half-open state. Returns:
+* 0, on success
+* EBADF, if FD does not correspond to an active TCP socket
+* ECONNRESET, if the TCP socket is in time-wait
+
 0xc08: close(fd)
 ----------------
+Relinquishes the socket descriptor FD as well as the active or passive TCP socket that it corresponds to. If FD corresponds to an active socket, then this attempts to close the connection gracefully. Returns:
+* 0, on success
+* EBADF, if FD does not correspond to a TCP socket
+* ECONNRESET, if FD corresponds to an active TCP socket in time-wait
+
 0xc09: abort(fd)
 ----------------
+Unceremoniously terminates the connection on the TCP active socket corresponding to FD. Returns:
+* 0, on success
+* EBADF, if FD does not correspond to an active TCP socket
+
 0xc0a: set_connectDone_cb(fd, cb, r)
 ------------------------------------
 0xc0b: set_sendDone_cb(fd, cb, r)
