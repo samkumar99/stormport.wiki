@@ -89,7 +89,7 @@ The callback is invoked with two arguments, namely the context R that was provid
 
 0xc0d: set_connectionLost_cb(fd, cb, r)
 ---------------------------------------
-Sets the connectionLost callback on the active TCP socket corresponding to FD to the function pointed to by CB. The callback is invoked when the TCP endpoint enters the CLOSED state. The function CB is invoked with two arguments, namely the context R that was provided as an argument to the syscall, and an int that specifies why the connection lost. The int may take on the following values:
+Sets the connectionLost callback on the active TCP socket corresponding to FD to the function pointed to by CB. The callback is invoked when the TCP endpoint enters the CLOSED state. The function CB is invoked with two arguments, namely the context R that was provided as an argument to the syscall, and an int that specifies why the connection was lost. The int may take on the following values:
 * 0, if the connection was ended ceremoniously
 * ECONNABORTED, if the connection was ended due to a local call to abort()
 * ECONNRESET, if an RST was received from the connection peer when the connection was established
@@ -98,7 +98,14 @@ Sets the connectionLost callback on the active TCP socket corresponding to FD to
 
 0xc0e: set_acceptDone_cb(fd, cb, r)
 -----------------------------------
+Sets the acceptDone callback on the passive TCP socket corresponding to FD to the function pointed to by CB. The callback is invoked when a SYN is received on a listening socket; the listening passive socket enters the CLOSED state. The function CB is invoked with three arguments, namely the context R that was provided as an argument to the syscall, a pointer to an in6_addr struct specifying the address of the connection peer, and a 32-bit int, where the upper 16 bits specify the socket descriptor of the active socket for the connection, and the lower 16 bits are the lower 16 bits are the port number of the connection peer. The pointer in6_addr struct is not guaranteed to be valid after the callback returns, so it should be copied into the application's memory if it is needed afterwards.
+
+All syscalls that set a callback return 0 on success, and EBADF if the file descriptor does not correspond to a socket of the correct type.
+
 0xc0f: isestablished(fd)
 ------------------------
+Returns 1 if FD corresponds to an active socket corresponding to an established connection, and 0 otherwise. If FD does not correspond to an active socket, it returns EBADF.
+
 0xc10: hasrcvdfin(fd)
 ---------------------
+Returns 1 if FD corresponds to an active socket corresponding to an established connection where a FIN has been received from the connection peer. If FD, does not correspond to an active socket, it returns EBADF.
