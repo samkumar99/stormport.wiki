@@ -74,12 +74,28 @@ Unceremoniously terminates the connection on the TCP active socket corresponding
 
 0xc0a: set_connectDone_cb(fd, cb, r)
 ------------------------------------
+Sets the connectDone callback on the active TCP socket corresponding to FD to the function pointed to by CB. The callback is invoked when the TCP endpoint enters the ESTABLISHED state. The function CB is invoked with a single argument, namely the context R that was provided as an argument to the syscall.
+
 0xc0b: set_sendDone_cb(fd, cb, r)
 ---------------------------------
+Sets the sendDone callback on the active TCP socket corresponding to FD to the function pointed to by CB. Recall that after a call to send(), the "struct lbufent" that contains the data cannot always be immediately reclaimed by the application. This callback is invoked after some bytes are ACKed by the connection peer, such that some "struct lbufent"s can be reclaimed by the application. So, this callback is how the TCP stack informs the application how many lbufent references it no longer needs. The references are always released in FIFO order, meaning that the first references held by the TCP stack are guaranteed to be the first to be released. The function CB is invoked with two arguments, namely the context R that was provided as an argument to the syscall, and the number of references that the TCP stack has released.
+
 0xc0c: set_recvReady_cb(fd, cb, r)
 ----------------------------------
+Sets the recvReady callback on the active TCP socket corresponding to FD to the function pointed to by CB. Recall that the recv() syscall provides the application with at most the number of bytes buffered by the TCP stack. This callback is invoked in both of the following two conditions:
+1. The number of bytes in the receive buffer changes from 0 to some positive number. When this happens, a call to recv() is guaranteed to provide a positive number of bytes (whereas previously it was not).
+2. A FIN was received from the connection peer.
+The callback is invoked with two arguments, namely the context R that was provided as an argument to the syscall, and an int that is a true value if a FIN was received on the connection. 
+
 0xc0d: set_connectionLost_cb(fd, cb, r)
 ---------------------------------------
+Sets the connectionLost callback on the active TCP socket corresponding to FD to the function pointed to by CB. The callback is invoked when the TCP endpoint enters the CLOSED state. The function CB is invoked with two arguments, namely the context R that was provided as an argument to the syscall, and an int that specifies why the connection lost. The int may take on the following values:
+* 0, if the connection was ended ceremoniously
+* ECONNABORTED, if the connection was ended due to a local call to abort()
+* ECONNRESET, if an RST was received from the connection peer when the connection was established
+* ECONNREFUSED, if an RST was received from the connection peer before a connection could be established
+* ETIMEDOUT, if the connection was dropped due to retransmission timeout
+
 0xc0e: set_acceptDone_cb(fd, cb, r)
 -----------------------------------
 0xc0f: isestablished(fd)
